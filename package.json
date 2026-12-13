@@ -1,0 +1,20 @@
+{
+  "name": "genesix",
+  "version": "2.0.0",
+  "private": true,
+  "description": "GENESIX — application sociale créée par Jason Aloma, Kinshasa, RDC",
+  "main": "backend/serveur.js",
+  "scripts": {
+    "start": "node backend/serveur.js",
+    "dev": "node backend/serveur.js"
+  },
+  "engines": { "node": ">=18" },
+  "dependencies": {
+    "cloudinary": "^2.5.1",
+    "cors": "^2.8.5",
+    "dotenv": "^16.4.5",
+    "express": "^4.21.2",
+    "firebase-admin": "^13.0.2",
+    "multer": "^1.4.5-lts.1"
+  }
+}
