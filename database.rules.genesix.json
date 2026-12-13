@@ -18,11 +18,6 @@
               "$likerUid": {
                 ".write": "auth != null && auth.uid === $likerUid"
               }
-            },
-            "views": {
-              "$viewerUid": {
-                ".write": "auth != null && auth.uid === $viewerUid"
-              }
             }
           }
         }
@@ -93,7 +88,7 @@
           ".write": "auth != null && newData.child('members').child(auth.uid).val() === true && (!data.exists() || data.child('members').child(auth.uid).val() === true)",
           "messages": {
             "$mid": {
-              ".validate": "newData.hasChildren(['from','createdAt']) && newData.child('from').val() === auth.uid && newData.child('createdAt').isNumber() && (((!newData.child('type').exists() || newData.child('type').val() === 'text') && newData.child('text').isString() && newData.child('text').val().length > 0 && newData.child('text').val().length <= 2000) || ((newData.child('type').val() === 'image' || newData.child('type').val() === 'audio' || newData.child('type').val() === 'file') && newData.child('url').isString() && newData.child('url').val().length > 0))"
+              ".validate": "newData.hasChildren(['from','text','createdAt']) && newData.child('from').val() === auth.uid && newData.child('text').isString() && newData.child('text').val().length > 0 && newData.child('text').val().length <= 2000"
             }
           }
         }

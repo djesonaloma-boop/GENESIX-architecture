@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<meta name="theme-color" content="#050914">
+<title>Administration sécurisée — GENESIX</title>
+<style>
+:root{color-scheme:dark;--bg:#050914;--panel:#0b1424;--line:#1c2b43;--cyan:#00d4ff;--blue:#087bff;--muted:#8fa3bd;--red:#ff647c;--green:#35d69a}
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at 15% 0%,#092b46 0,transparent 42%),var(--bg);color:#edf6ff;font:15px system-ui,-apple-system,Segoe UI,sans-serif;min-height:100vh}
+main{width:min(920px,100%);margin:auto;padding:22px 16px 50px}.top{display:flex;align-items:center;gap:12px;margin:8px 0 24px}.logo{width:48px;height:48px;border-radius:15px;background:linear-gradient(135deg,#00d4ff,#075cff);display:grid;place-items:center;font-weight:900;font-size:25px;color:#03101e;box-shadow:0 8px 30px #00bfff30}.brand{font-weight:850;font-size:21px;letter-spacing:.4px}.sub{font-size:12px;color:var(--muted);letter-spacing:2px}.panel{background:linear-gradient(145deg,#101d30ed,#091321f2);border:1px solid var(--line);border-radius:22px;padding:20px;margin:14px 0;box-shadow:0 16px 45px #0005}.eyebrow{color:var(--cyan);font-size:11px;font-weight:800;letter-spacing:2px;text-transform:uppercase}h1{font-size:27px;margin:8px 0}p{color:var(--muted);line-height:1.6}.status{display:flex;align-items:center;gap:9px;padding:12px 14px;border-radius:13px;background:#111f32;border:1px solid var(--line);margin:15px 0}.dot{width:9px;height:9px;border-radius:50%;background:var(--muted)}.dot.ok{background:var(--green);box-shadow:0 0 12px var(--green)}.dot.bad{background:var(--red)}.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:12px}.tile{background:#0a1728;border:1px solid var(--line);border-radius:15px;padding:15px}.tile small{color:var(--muted);display:block;margin-bottom:7px}.tile strong{overflow-wrap:anywhere}.btn{border:0;border-radius:13px;padding:13px 17px;background:linear-gradient(100deg,#00bde9,#087bff);color:#00101c;font-weight:850;font-size:14px;cursor:pointer}.btn.secondary{background:#14243a;color:#e9f5ff;border:1px solid #29415e}.actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:18px}.hidden{display:none!important}.notice{padding:13px;border-radius:13px;background:#271b26;border:1px solid #633044;color:#ffd9e0;line-height:1.5}.good{background:#102b27;border-color:#1d5948;color:#baffdf}.perm{display:flex;justify-content:space-between;gap:10px;padding:11px 0;border-bottom:1px solid #1a2b40}.perm:last-child{border:0}.pill{font-size:11px;border-radius:30px;padding:4px 9px;background:#103a35;color:#8fffd0}.foot{text-align:center;color:#647b96;font-size:12px;margin-top:28px}
+</style>
+</head>
+<body><main>
+<header class="top"><div class="logo">G</div><div><div class="brand">GENESIX</div><div class="sub">ADMINISTRATION SÉCURISÉE</div></div></header>
+<section class="panel"><div class="eyebrow">Espace privé</div><h1>Console d'administration</h1><p>Accès réservé aux comptes dont l'identifiant est autorisé côté serveur. La liste des administrateurs et les secrets ne sont jamais exposés dans cette page.</p>
+<div class="status"><span id="dot" class="dot"></span><span id="state">Vérification de la session…</span></div>
+<div id="error" class="notice hidden" role="alert"></div>
+<div id="dashboard" class="hidden">
+<div class="grid"><div class="tile"><small>Compte administrateur</small><strong id="email">—</strong></div><div class="tile"><small>Identifiant Firebase</small><strong id="uid">—</strong></div><div class="tile"><small>Projet Firebase</small><strong id="project">davbot-v2</strong></div><div class="tile"><small>État de l'accès</small><strong><span class="pill">Autorisé</span></strong></div></div>
+<div class="panel" style="padding:16px;margin-top:16px"><div class="eyebrow">Autorisations déclarées</div><div id="permissions" style="margin-top:10px"></div></div>
+<p>Cette console confirme uniquement ton identité administrateur et les permissions configurées. Les actions de gestion des membres, contenus ou signalements doivent être ajoutées avec leurs contrôles serveur dédiés avant d'être activées.</p>
+</div>
+<div class="actions"><button id="retry" class="btn">Vérifier à nouveau</button><button id="logout" class="btn secondary">Se déconnecter</button><button id="home" class="btn secondary">Retour à GENESIX</button></div>
+</section>
+<div class="foot">© 2026 GENESIX · Jason Aloma 🇨🇩</div>
+</main>
+<script type="module">
+import {auth,onAuthStateChanged,signOut} from './assets/js/firebase.js';
+const $=id=>document.getElementById(id);let currentUser=null;let checking=false;
+function showError(message){$('error').textContent=message;$('error').classList.remove('hidden');$('dashboard').classList.add('hidden');$('dot').className='dot bad';$('state').textContent='Accès non vérifié';}
+async function verify(){if(checking)return;checking=true;$('retry').disabled=true;$('error').classList.add('hidden');$('state').textContent='Vérification sécurisée…';$('dot').className='dot';try{
+ if(!currentUser){showError('Aucune session active. Connecte-toi avec ton compte GENESIX administrateur.');return;}
+ const token=await currentUser.getIdToken(true);
+ const response=await fetch('/api/admin/status',{method:'GET',headers:{Authorization:'Bearer '+token},cache:'no-store'});
+ const data=await response.json().catch(()=>({}));if(!response.ok||!data.ok){showError(data.error||'Accès administrateur refusé.');return;}
+ $('email').textContent=data.email||'Adresse non disponible';$('uid').textContent=data.uid||currentUser.uid;$('project').textContent=data.projectId||'davbot-v2';
+ $('permissions').innerHTML='';for(const [key,value] of Object.entries(data.permissions||{})){const row=document.createElement('div');row.className='perm';const name=document.createElement('span');name.textContent=({dashboard:'Tableau de bord',manageUsers:'Gestion des utilisateurs',reports:'Signalements',content:'Contenus',settings:'Paramètres',manageAdmins:'Gestion des administrateurs'})[key]||key;const val=document.createElement('span');val.className=value?'pill':'';val.textContent=value?'Activé':'Désactivé';row.append(name,val);$('permissions').append(row);}
+ $('dashboard').classList.remove('hidden');$('dot').className='dot ok';$('state').textContent='Session vérifiée · Accès administrateur autorisé';
+ }catch(e){showError('Impossible de vérifier l’accès. Vérifie ta connexion et la configuration du backend.');}finally{checking=false;$('retry').disabled=false;}}
+onAuthStateChanged(auth,user=>{currentUser=user;if(user)verify();else showError('Tu n’es pas connecté. Connecte-toi d’abord à GENESIX, puis ouvre cette page.');});
+$('retry').addEventListener('click',verify);$('logout').addEventListener('click',async()=>{try{await signOut(auth);location.href='login.html';}catch(e){showError('Déconnexion impossible. Réessaie.');}});$('home').addEventListener('click',()=>location.href='index.html');
+</script></body></html>
