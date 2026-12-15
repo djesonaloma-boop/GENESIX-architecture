@@ -56,6 +56,7 @@ textarea::placeholder{color:var(--muted)}
   <div class="composer-in">
     <button class="tool" id="emojiBtn" type="button" aria-label="Emojis">😊</button>
     <button class="tool" id="photoBtn" type="button" aria-label="Envoyer une photo">▧</button><input id="photoInput" type="file" accept="image/*" hidden>
+    <button class="tool" id="fileBtn" type="button" aria-label="Envoyer un fichier ou une application">📎</button><input id="fileInput" type="file" hidden>
     <textarea id="input" rows="1" placeholder="Écrire un message..." maxlength="2000"></textarea>
     <button class="tool" id="micBtn" type="button" aria-label="Enregistrer un vocal">🎙</button>
     <button class="send" id="sendBtn" type="button" aria-label="Envoyer" disabled>➜</button>
@@ -118,6 +119,12 @@ function addMessage(id,m){
   el.className="msg "+(mine?"mine":"theirs");
   if(m.type==="image"&&m.url){const a=document.createElement("a");a.href=m.url;a.target="_blank";a.rel="noopener";const img=document.createElement("img");img.className="media-preview";img.src=m.url;img.alt="Photo reçue";a.appendChild(img);el.appendChild(a)}
   else if(m.type==="audio"&&m.url){const audio=document.createElement("audio");audio.className="audio-player";audio.controls=true;audio.src=m.url;el.appendChild(audio)}
+  else if((m.type==="file"||m.type==="application")&&m.url){
+    const link=document.createElement("a");link.href=m.url;link.target="_blank";link.rel="noopener";link.download=m.fileName||"fichier";
+    link.textContent="📎 "+(m.fileName||"Télécharger le fichier");link.style.cssText="display:block;color:inherit;text-decoration:underline;overflow-wrap:anywhere;padding:8px 0";
+    el.appendChild(link);
+    if(m.fileSize){const size=document.createElement("small");size.textContent=(m.fileSize/1024/1024).toFixed(2)+" Mo";el.appendChild(size)}
+  }
   else {const text=document.createElement("div");text.textContent=m.text||"";el.appendChild(text)}
   const meta=document.createElement("div");meta.className="meta";meta.textContent=hhmm(ts);el.appendChild(meta);
   box.appendChild(el);
@@ -208,20 +215,29 @@ async function send(){
 // Envoi de photos et de notes vocales via Firebase Storage.
 async function uploadAndSend(file,type){
  if(!file||!canSend)return;
- if(file.size>20*1024*1024){alert("Fichier trop volumineux (maximum 20 Mo).");return;}
- const buttons=[$("photoBtn"),$("micBtn"),sendBtn];buttons.forEach(b=>b.disabled=true);
+ if(file.size>50*1024*1024){alert("Fichier trop volumineux (maximum 50 Mo).");return;}
+ const buttons=[$("photoBtn"),$("fileBtn"),$("micBtn"),sendBtn];buttons.forEach(b=>{if(b)b.disabled=true});
  try{
   const url=await uploadUserFile(file,"conversations/"+cid);
   const now=Date.now(),r=push(ref(db,"conversations/"+cid+"/messages"));
-  const payload={from:me,type,url,createdAt:now,fileName:file.name||type};
+  const payload={from:me,type,url,createdAt:now,fileName:file.name||type,fileSize:file.size,mimeType:file.type||"application/octet-stream"};
   await set(r,payload);
-  const preview=type==="image"?"📷 Photo":"🎙 Message vocal";
+  const preview=type==="image"?"📷 Photo":type==="audio"?"🎙 Message vocal":"📎 "+(file.name||"Fichier");
   await update(ref(db,"userConversations/"+me+"/"+cid),{type:"person",otherUid:other,lastMessage:preview,lastMessageAt:now,unreadCount:0,active:true});
- }catch(e){console.error("Média:",e);alert("Envoi impossible : "+(e.message||"vérifiez Firebase Storage et ses règles."));}
- finally{buttons.forEach(b=>b.disabled=false);refreshSend();}
+ }catch(e){console.error("Média:",e);alert("Envoi impossible : "+(e.message||"Vérifie Firebase Storage et ses règles."));}
+ finally{buttons.forEach(b=>{if(b)b.disabled=false});refreshSend();}
 }
 $("photoBtn").addEventListener("click",()=>$ ("photoInput").click());
 $("photoInput").addEventListener("change",async e=>{const f=e.target.files?.[0];if(f)await uploadAndSend(f,"image");e.target.value="";});
+$("fileBtn").addEventListener("click",()=>$("fileInput").click());
+$("fileInput").addEventListener("change",async e=>{
+ const f=e.target.files?.[0];
+ if(f){
+   const isApp=/\\.(apk|aab|xapk|apks)$/i.test(f.name);
+   await uploadAndSend(f,isApp?"application":"file");
+ }
+ e.target.value="";
+});
 let recorder=null,recordChunks=[],recordStream=null;
 $("micBtn").addEventListener("click",async()=>{
  const b=$("micBtn");

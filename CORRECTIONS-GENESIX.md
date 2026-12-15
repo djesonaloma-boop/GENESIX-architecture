@@ -13,3 +13,4 @@
 4. Redéployer le dossier du site.
 
 Les anciennes photos enregistrées en Base64 ne sont pas supprimées automatiquement. Quand tu changes ta photo de profil/couverture, elles sont remplacées par des URL Storage plus légères.
+\n\n## Correctif média (15/12/2026)\n- Téléversement direct Firebase Storage pour éviter l’ancienne route Cloudinary `/api/upload` absente.\n- Envoi photo, note vocale, document et application dans les conversations.\n- Affichage des liens de téléchargement dans les conversations.\n- Règles Storage mises à jour (50 Mo) et validation Realtime Database pour `application`.\n

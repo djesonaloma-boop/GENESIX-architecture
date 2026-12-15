@@ -28,3 +28,15 @@ La clé privée du compte de service (dans `backend/firebase.js` de Davbot) n'a 
 
 ## Icônes
 - `assets/js/icons.js` remplace les pictogrammes texte par de vraies icônes SVG ; les emojis du contenu sont conservés.
+
+
+## Stockage des photos, vocaux, fichiers et applications
+- Les fichiers sont maintenant envoyés directement vers Firebase Storage, dans `genesix/<UID>/...`.
+- Aucune variable Cloudinary ni route `/api/upload` n'est utilisée par le navigateur.
+- Dans Firebase Console du projet **davbot-v2**, activez Storage et vérifiez que le bucket affiché correspond à `davbot-v2.firebasestorage.app`.
+- Dans Storage → Rules, publiez le contenu de `storage.rules.genesix.txt`.
+- Les règles autorisent les membres connectés à lire les médias partagés et chaque utilisateur à écrire uniquement dans son propre dossier. Taille maximale : 50 Mo.
+- Dans une conversation, le bouton trombone permet d'envoyer documents et applications (APK, PDF, ZIP, etc.). Le bouton photo et le micro restent disponibles.
+- Les statuts photo utilisent le même stockage, dans `genesix/<UID>/statuses/`.
+
+Important : le code ne peut pas activer Storage ni publier les règles à votre place. Sans activation du bucket et publication des règles dans la console Firebase, Firebase refusera les téléversements.
