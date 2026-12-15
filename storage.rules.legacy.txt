@@ -1,0 +1,18 @@
+rules_version = '2';
+service firebase.storage {
+  match /b/{bucket}/o {
+    // Tous les médias GENESIX sont isolés par UID.
+    // Les membres connectés peuvent lire les médias partagés dans les conversations/statuts.
+    match /genesix/{uid}/{allPaths=**} {
+      allow read: if request.auth != null;
+      allow write: if request.auth != null
+                   && request.auth.uid == uid
+                   && request.resource != null
+                   && request.resource.size > 0
+                   && request.resource.size <= 50 * 1024 * 1024
+                   && request.resource.contentType.matches(
+                     '(image/.*|audio/.*|video/.*|application/.*|text/.*|font/.*|application/octet-stream)'
+                   );
+    }
+  }
+}
