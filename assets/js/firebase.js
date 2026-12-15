@@ -357,25 +357,44 @@ export async function registerWithEmail(profile, password) {
    ------------------------------------------------------------------------- */
 export async function uploadUserFile(file, folder = "media") {
   const user = auth.currentUser;
-  if (!user) throw new Error("Connexion requise.");
+  if (!user) throw new Error("Connexion requise : reconnecte-toi à GENESIX.");
   if (!(file instanceof Blob)) throw new Error("Fichier invalide.");
-  if (file.size > 50 * 1024 * 1024) throw new Error("Fichier trop volumineux (maximum 50 Mo).");
+  const MAX_SIZE = 50 * 1024 * 1024;
+  if (file.size <= 0) throw new Error("Le fichier est vide.");
+  if (file.size > MAX_SIZE) throw new Error("Fichier trop volumineux (maximum 50 Mo).");
 
-  const token = await user.getIdToken();
-  const form = new FormData();
-  form.append("file", file, file.name || "fichier");
-  form.append("folder", String(folder || "media").replace(/[^a-zA-Z0-9/_-]/g, "").slice(0, 80));
-
-  const response = await fetch("/api/upload", {
-    method: "POST",
-    headers: { Authorization: "Bearer " + token },
-    body: form
-  });
-  const result = await response.json().catch(() => ({}));
-  if (!response.ok || !result.url) {
-    throw new Error(result.error || "Téléversement impossible (HTTP " + response.status + ").");
+  // Téléversement direct dans Firebase Storage : aucun serveur Cloudinary
+  // ni variable secrète Vercel n'est nécessaire.
+  const cleanFolder = String(folder || "media")
+    .split("/")
+    .filter(Boolean)
+    .map(part => part.replace(/[^a-zA-Z0-9_-]/g, "").slice(0, 60))
+    .filter(Boolean)
+    .join("/");
+  const safeName = String(file.name || "fichier")
+    .replace(/[^a-zA-Z0-9._-]/g, "_")
+    .slice(-100) || "fichier";
+  const objectPath = `genesix/${user.uid}/${cleanFolder || "media"}/${Date.now()}_${safeName}`;
+  const contentType = file.type || "application/octet-stream";
+  const objectRef = storageRef(storage, objectPath);
+  const metadata = {
+    contentType,
+    customMetadata: { ownerUid: user.uid, originalName: safeName }
+  };
+  try {
+    const result = await uploadBytes(objectRef, file, metadata);
+    return await getDownloadURL(result.ref);
+  } catch (error) {
+    console.error("Firebase Storage upload:", error);
+    const code = error?.code || "";
+    if (code.includes("unauthorized") || code.includes("permission-denied")) {
+      throw new Error("Accès Storage refusé. Publie les règles Storage GENESIX dans Firebase Console.");
+    }
+    if (code.includes("bucket-not-found") || code.includes("no-default-bucket")) {
+      throw new Error("Bucket Firebase Storage introuvable. Active Storage dans le projet davbot-v2.");
+    }
+    throw new Error(error?.message || "Échec du téléversement Firebase Storage.");
   }
-  return result.url;
 }
 
 /* -------------------------------------------------------------------------
