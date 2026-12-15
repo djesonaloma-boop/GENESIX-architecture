@@ -1,20 +1,39 @@
+
 /* ==========================================================================
-   GENESIX — FIREBASE COMPLET
-   Projet Firebase partagé avec Davbot : davbot-v2
-   Services : Authentication · Realtime Database · Cloudinary (fichiers) · Messaging · Analytics
+   GENESIX — FIREBASE CENTRAL
+   Créé par Jason Aloma 🇨🇩
+   Kinshasa · RDC
 
-   Toutes les pages importent ce fichier :
-     import { auth, db, ref, get, set, onAuthStateChanged } from "./assets/js/firebase.js";
+   Projet : davbot-v2
+   Services : Authentication · Realtime Database · Firebase Storage
+              Cloud Messaging · Analytics
 
-   ⚠ Seule la configuration WEB (publique par conception) est ici.
-     La clé privée du compte de service Davbot (backend/firebase.js) ne doit
-     JAMAIS être copiée dans un site statique : elle donne les pleins pouvoirs.
-   ========================================================================== */
+   Toutes les pages utilisent ce fichier.
 
-const V = "10.14.1";
-const CDN = `https://www.gstatic.com/firebasejs/${V}/`;
+   Exemple :
+   import {
+     auth, db, ref, get, set, update, push,
+     onValue, onChildAdded, onAuthStateChanged,
+     uploadUserFile, conversationIdFor
+   } from "./assets/js/firebase.js";
 
-import { initializeApp, getApps, getApp } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js";
+   IMPORTANT :
+   La configuration WEB est publique par conception.
+   Ne jamais placer une clé privée de compte de service ici.
+========================================================================== */
+
+const VERSION = "10.14.1";
+const CDN = `https://www.gstatic.com/firebasejs/${VERSION}/`;
+
+/* ==========================================================================
+   IMPORTS FIREBASE
+========================================================================== */
+
+import {
+  initializeApp,
+  getApps,
+  getApp
+} from "https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js";
 
 import {
   getAuth,
@@ -77,9 +96,10 @@ import {
   listAll
 } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-storage.js";
 
-/* -------------------------------------------------------------------------
-   CONFIGURATION (identique à Davbot — projet davbot-v2)
-   ------------------------------------------------------------------------- */
+/* ==========================================================================
+   CONFIGURATION — DAVBOT-V2
+========================================================================== */
+
 export const firebaseConfig = {
   apiKey: "AIzaSyARfWqt9-e7n9rA0ga7oFe4ovVBQMfSqrQ",
   authDomain: "davbot-v2.firebaseapp.com",
@@ -91,123 +111,312 @@ export const firebaseConfig = {
   measurementId: "G-5S0NQQ85RK"
 };
 
-/* Clé VAPID web push (identique à Davbot, web-push.js) */
+/* ==========================================================================
+   CONFIGURATION GENESIX
+========================================================================== */
+
+export const DB_ROOT = "genesix";
+
 export const VAPID_KEY =
   "BMXU4dPCk5dG3Jpu3CtgxOsIrvrIwH7QJcrhN0jzFxFWbZxpqR-7VSb2qhAG57-W52TOn6QmOmYA3Eo1lGPr8sk";
 
-/* Genesix et Davbot partagent la même base : toutes les données Genesix sont
-   rangées sous « genesix/ » pour ne jamais se mélanger avec celles de Davbot
-   (users/<numéro>, friends, shops…). Mettre "" pour désactiver l'isolation. */
-export const DB_ROOT = "genesix";
-
-/* -------------------------------------------------------------------------
+/* ==========================================================================
    INITIALISATION
-   ------------------------------------------------------------------------- */
-export const app = getApps().length ? getApp() : initializeApp(firebaseConfig);
+========================================================================== */
+
+const existingApps = getApps();
+
+export const app = existingApps.length
+  ? getApp()
+  : initializeApp(firebaseConfig);
+
 export const auth = getAuth(app);
 export const db = getDatabase(app);
 export const storage = getStorage(app);
 
 auth.languageCode = "fr";
 
-/* ref(db, "users/abc") → genesix/users/abc ; ref(db) → genesix */
-export function ref(database, path) {
-  const clean = String(path == null ? "" : path).replace(/^\/+|\/+$/g, "");
-  const full = [DB_ROOT, clean].filter(Boolean).join("/");
-  return full ? rawRef(database, full) : rawRef(database);
+/* ==========================================================================
+   REFERENCE DATABASE
+
+   ref(db, "users/UID")
+   devient :
+   genesix/users/UID
+
+   Ne pas ajouter "genesix/" dans les chemins des pages.
+========================================================================== */
+
+export function ref(database, path = "") {
+  const clean = String(path == null ? "" : path)
+    .replace(/^\/+|\/+$/g, "");
+
+  const fullPath = [DB_ROOT, clean]
+    .filter(Boolean)
+    .join("/");
+
+  return fullPath
+    ? rawRef(database, fullPath)
+    : rawRef(database, DB_ROOT);
 }
 
-/* -------------------------------------------------------------------------
-   RÉEXPORTS (tout ce que les pages peuvent demander)
-   ------------------------------------------------------------------------- */
+/* ==========================================================================
+   EXPORTS AUTHENTIFICATION
+========================================================================== */
+
 export {
-  // Auth
-  onAuthStateChanged, signOut, signInWithEmailAndPassword, createUserWithEmailAndPassword,
-  sendPasswordResetEmail, sendEmailVerification, updateProfile, updatePassword,
-  verifyBeforeUpdateEmail, reauthenticateWithCredential, EmailAuthProvider,
-  GoogleAuthProvider, signInWithPopup, setPersistence, browserLocalPersistence,
-  browserSessionPersistence, deleteUser,
-  // Realtime Database
-  get, set, update, push, remove, onValue, onChildAdded, onChildChanged, onChildRemoved,
-  off, child, query, orderByChild, orderByKey, orderByValue, limitToFirst, limitToLast,
-  startAt, endAt, equalTo, serverTimestamp, increment, runTransaction, onDisconnect,
-  // Storage
-  storageRef, uploadBytes, uploadBytesResumable, uploadString, getDownloadURL,
-  deleteObject, listAll
+  onAuthStateChanged,
+  signOut,
+  signInWithEmailAndPassword,
+  createUserWithEmailAndPassword,
+  sendPasswordResetEmail,
+  sendEmailVerification,
+  updateProfile,
+  updatePassword,
+  verifyBeforeUpdateEmail,
+  reauthenticateWithCredential,
+  EmailAuthProvider,
+  GoogleAuthProvider,
+  signInWithPopup,
+  setPersistence,
+  browserLocalPersistence,
+  browserSessionPersistence,
+  deleteUser
 };
 
-/* -------------------------------------------------------------------------
-   MESSAGES D'ERREUR EN FRANÇAIS
-   ------------------------------------------------------------------------- */
-export function authErrorMessage(error) {
-  const code = String((error && error.code) || "");
-  const message = String((error && error.message) || "");
-  const map = {
-    "auth/invalid-email": "Adresse e-mail invalide.",
-    "auth/user-disabled": "Ce compte a été désactivé.",
-    "auth/user-not-found": "Aucun compte ne correspond à cette adresse e-mail.",
-    "auth/wrong-password": "Mot de passe incorrect.",
-    "auth/invalid-credential": "Adresse e-mail ou mot de passe incorrect.",
-    "auth/invalid-login-credentials": "Adresse e-mail ou mot de passe incorrect.",
-    "auth/email-already-in-use": "Un compte existe déjà avec cette adresse e-mail. Essayez de vous connecter.",
-    "auth/weak-password": "Mot de passe trop faible (8 caractères minimum).",
-    "auth/too-many-requests": "Trop de tentatives. Réessayez dans quelques minutes.",
-    "auth/network-request-failed": "Connexion Internet indisponible. Vérifiez votre réseau.",
-    "auth/operation-not-allowed":
-      "La connexion par e-mail n'est pas activée. Activez-la dans Firebase → Authentication → Méthode de connexion.",
-    "auth/admin-restricted-operation":
-      "Les inscriptions sont désactivées pour ce projet. Vérifiez Firebase → Authentication → Paramètres.",
-    "auth/internal-error":
-      "Erreur interne de Firebase (auth/internal-error). Souvent liée aux restrictions de la clé API : vérifiez-les dans Google Cloud → Identifiants.",
-    "auth/invalid-api-key":
-      "La clé API Firebase est refusée. Vérifiez ses restrictions dans Google Cloud → Identifiants.",
-    "auth/app-not-authorized":
-      "Cette application n'est pas autorisée à utiliser Firebase Auth. Vérifiez les restrictions de la clé API.",
-    "auth/requires-recent-login": "Pour votre sécurité, reconnectez-vous puis réessayez.",
-    "auth/popup-closed-by-user": "Fenêtre fermée avant la fin de la connexion.",
-    "auth/unauthorized-domain":
-      "Ce domaine n'est pas autorisé. Ajoutez-le dans Firebase → Authentication → Paramètres → Domaines autorisés.",
-    "PERMISSION_DENIED":
-      "Accès refusé par les règles de la base de données. Vérifiez le bloc « genesix » dans Realtime Database → Règles.",
-    "genesix/profile-failed":
-      "Votre compte a bien été créé, mais son profil n'a pas pu être enregistré. Connectez-vous avec votre e-mail et votre mot de passe pour le finaliser."
-  };
+/* ==========================================================================
+   EXPORTS REALTIME DATABASE
+========================================================================== */
 
-  if (code === "genesix/profile-failed") {
-    const cause = (error && error.cause) || {};
-    const detail = String(cause.code || cause.message || "inconnu").slice(0, 80);
-    return map[code] + " (détail : " + detail + ")";
+export {
+  get,
+  set,
+  update,
+  push,
+  remove,
+  onValue,
+  onChildAdded,
+  onChildChanged,
+  onChildRemoved,
+  off,
+  child,
+  query,
+  orderByChild,
+  orderByKey,
+  orderByValue,
+  limitToFirst,
+  limitToLast,
+  startAt,
+  endAt,
+  equalTo,
+  serverTimestamp,
+  increment,
+  runTransaction,
+  onDisconnect
+};
+
+/* ==========================================================================
+   EXPORTS STORAGE
+========================================================================== */
+
+export {
+  storageRef,
+  uploadBytes,
+  uploadBytesResumable,
+  uploadString,
+  getDownloadURL,
+  deleteObject,
+  listAll
+};
+
+/* ==========================================================================
+   SESSION PERSISTANTE
+========================================================================== */
+
+export async function keepSessionAlive() {
+  try {
+    await setPersistence(auth, browserLocalPersistence);
+    return true;
+  } catch (error) {
+    console.error("GENESIX session:", error);
+    return false;
   }
-  if (map[code]) return map[code];
-  if (/permission[_ ]denied/i.test(message)) return map.PERMISSION_DENIED;
-
-  // Erreur non prévue : son code est affiché pour pouvoir la diagnostiquer.
-  const label = code || message.split(":")[0].slice(0, 60) || "inconnue";
-  return "Une erreur est survenue (" + label + "). Veuillez réessayer.";
 }
 
-/* -------------------------------------------------------------------------
-   APPAREIL (page « Appareils connectés »)
-   ------------------------------------------------------------------------- */
+/*
+   La session est préparée dès le chargement.
+   Les fonctions de connexion attendent cette préparation.
+*/
+
+export const authPersistenceReady = keepSessionAlive();
+
+/* ==========================================================================
+   IDENTIFIANT DE CONVERSATION
+========================================================================== */
+
+export function conversationIdFor(uidA, uidB) {
+  if (!uidA || !uidB) {
+    throw new Error("Identifiant de conversation manquant.");
+  }
+
+  return [String(uidA), String(uidB)]
+    .sort()
+    .join("_");
+}
+
+/* ==========================================================================
+   MESSAGES D'ERREUR
+========================================================================== */
+
+export function authErrorMessage(error) {
+  const code = String(error?.code || "");
+  const message = String(error?.message || "");
+
+  const errors = {
+    "auth/invalid-email":
+      "Adresse e-mail invalide.",
+
+    "auth/user-disabled":
+      "Ce compte a été désactivé.",
+
+    "auth/user-not-found":
+      "Aucun compte ne correspond à cette adresse.",
+
+    "auth/wrong-password":
+      "Mot de passe incorrect.",
+
+    "auth/invalid-credential":
+      "Adresse e-mail ou mot de passe incorrect.",
+
+    "auth/invalid-login-credentials":
+      "Adresse e-mail ou mot de passe incorrect.",
+
+    "auth/email-already-in-use":
+      "Cette adresse e-mail possède déjà un compte.",
+
+    "auth/weak-password":
+      "Mot de passe trop faible. Utilise au moins 8 caractères.",
+
+    "auth/too-many-requests":
+      "Trop de tentatives. Réessaie plus tard.",
+
+    "auth/network-request-failed":
+      "Connexion Internet indisponible.",
+
+    "auth/operation-not-allowed":
+      "Active la connexion par e-mail dans Firebase Authentication.",
+
+    "auth/unauthorized-domain":
+      "Ajoute ton domaine dans les domaines autorisés Firebase.",
+
+    "auth/invalid-api-key":
+      "La clé API Firebase est refusée.",
+
+    "auth/app-not-authorized":
+      "Cette application n'est pas autorisée par Firebase.",
+
+    "auth/requires-recent-login":
+      "Reconnecte-toi pour effectuer cette opération.",
+
+    "auth/popup-closed-by-user":
+      "La fenêtre de connexion a été fermée.",
+
+    "PERMISSION_DENIED":
+      "Accès refusé par les règles de Realtime Database.",
+
+    "genesix/profile-failed":
+      "Compte créé, mais profil non enregistré. Reconnecte-toi pour réessayer.",
+
+    "genesix/blocked":
+      "Ce compte est bloqué."
+  };
+
+  if (errors[code]) {
+    return errors[code];
+  }
+
+  if (/permission[_ ]denied/i.test(message)) {
+    return errors.PERMISSION_DENIED;
+  }
+
+  return "Erreur Firebase : " + (code || message || "inconnue");
+}
+
+/* ==========================================================================
+   PROFIL UTILISATEUR
+========================================================================== */
+
+export async function getUserProfile(uid) {
+  if (!uid) return null;
+
+  const snapshot = await get(ref(db, "users/" + uid));
+
+  return snapshot.exists()
+    ? snapshot.val()
+    : null;
+}
+
+async function createMissingProfile(user) {
+  const displayName = user.displayName || "";
+  const parts = displayName.split(" ");
+
+  const profile = {
+    uid: user.uid,
+    prenom: parts[0] || "",
+    nom: parts.slice(1).join(" "),
+    displayName,
+    email: user.email || "",
+    telephone: "",
+    dateNaissance: "",
+    sexe: "",
+    pays: "",
+    ville: "",
+    photoURL: user.photoURL || "",
+    bio: "",
+    active: true,
+    createdAt: Date.now(),
+    lastLoginAt: Date.now()
+  };
+
+  await set(ref(db, "users/" + user.uid), profile);
+
+  return profile;
+}
+
+/* ==========================================================================
+   APPAREILS CONNECTÉS
+========================================================================== */
+
 function deviceId() {
   try {
     let id = localStorage.getItem("genesix_device");
+
     if (!id) {
-      id = "d" + Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
+      id = "d" +
+        Date.now().toString(36) +
+        Math.random().toString(36).slice(2, 8);
+
       localStorage.setItem("genesix_device", id);
     }
+
     return id;
-  } catch (e) {
+  } catch (error) {
     return "d" + Math.random().toString(36).slice(2, 10);
   }
 }
 
 function deviceInfo() {
   const ua = navigator.userAgent || "";
-  const browser = /edg\//i.test(ua) ? "Edge" : /opr\/|opera/i.test(ua) ? "Opera"
-    : /chrome|crios/i.test(ua) ? "Chrome" : /firefox|fxios/i.test(ua) ? "Firefox"
-    : /safari/i.test(ua) ? "Safari" : "Navigateur";
+
+  const browser =
+    /edg\//i.test(ua) ? "Edge" :
+    /opr\/|opera/i.test(ua) ? "Opera" :
+    /chrome|crios/i.test(ua) ? "Chrome" :
+    /firefox|fxios/i.test(ua) ? "Firefox" :
+    /safari/i.test(ua) ? "Safari" :
+    "Navigateur";
+
   const mobile = /android|iphone|ipad|mobile/i.test(ua);
+
   return {
     name: (mobile ? "Téléphone" : "Ordinateur") + " · " + browser,
     browser,
@@ -218,233 +427,489 @@ function deviceInfo() {
 
 export async function registerDevice(user) {
   if (!user) return;
+
   try {
-    await update(ref(db, "users/" + user.uid + "/devices/" + deviceId()), deviceInfo());
-  } catch (e) { /* non bloquant */ }
-}
-
-/* -------------------------------------------------------------------------
-   SESSION PERSISTANTE + DÉCONNEXION VOLONTAIRE
-   ------------------------------------------------------------------------- */
-export async function keepSessionAlive() {
-  try { await setPersistence(auth, browserLocalPersistence); } catch (e) { /* non bloquant */ }
-}
-
-/* Seul moyen de se déconnecter : action volontaire de l'utilisateur
-   (bouton « Se déconnecter » des paramètres). */
-export async function logout() {
-  await signOut(auth);
-}
-
-/* Identifiant stable d'une discussion privée entre deux membres */
-export function conversationIdFor(uidA, uidB) {
-  return [String(uidA), String(uidB)].sort().join("_");
-}
-
-// Session locale dès le chargement de n'importe quelle page
-keepSessionAlive();
-
-/* -------------------------------------------------------------------------
-   CONNEXION
-   ------------------------------------------------------------------------- */
-export async function loginWithEmail(email, password, remember = true) {
-  /* La session reste ouverte dans tous les onglets et après fermeture du
-     navigateur : seule une déconnexion volontaire (logout) la termine.
-     Le paramètre « remember » est conservé pour compatibilité mais ignoré. */
-  await keepSessionAlive();
-  const cred = await signInWithEmailAndPassword(auth, String(email).trim(), password);
-  const user = cred.user;
-  let profileMissing = false;
-  try {
-    const snap = await get(ref(db, "users/" + user.uid));
-    profileMissing = !snap.exists();
-    if (snap.exists() && snap.val().blocked === true) {
-      await signOut(auth);
-      const err = new Error("Compte bloqué");
-      err.code = "genesix/blocked";
-      throw err;
-    }
-  } catch (e) {
-    if (e && e.code === "genesix/blocked") throw e;
+    await update(
+      ref(db, "users/" + user.uid + "/devices/" + deviceId()),
+      deviceInfo()
+    );
+  } catch (error) {
+    console.warn("Appareil non enregistré :", error);
   }
-  if (profileMissing) await createMissingProfile(user);
+}
+
+/* ==========================================================================
+   CONNEXION
+========================================================================== */
+
+export async function loginWithEmail(email, password) {
+  await authPersistenceReady;
+
+  const credential = await signInWithEmailAndPassword(
+    auth,
+    String(email).trim(),
+    password
+  );
+
+  const user = credential.user;
+
+  const snapshot = await get(ref(db, "users/" + user.uid));
+
+  if (snapshot.exists() && snapshot.val()?.blocked === true) {
+    await signOut(auth);
+
+    const error = new Error("Compte bloqué.");
+    error.code = "genesix/blocked";
+
+    throw error;
+  }
+
+  if (!snapshot.exists()) {
+    try {
+      await createMissingProfile(user);
+    } catch (error) {
+      console.error("Création du profil manquant :", error);
+    }
+  }
+
   await registerDevice(user);
-  try { await update(ref(db, "users/" + user.uid), { lastLoginAt: Date.now() }); } catch (e) {}
+
+  try {
+    await update(ref(db, "users/" + user.uid), {
+      lastLoginAt: Date.now()
+    });
+  } catch (error) {
+    console.warn("Dernière connexion non enregistrée :", error);
+  }
+
   return user;
 }
 
-/* Compte Auth sans profil (inscription interrompue) : on recrée un profil minimal
-   pour que l'application fonctionne. L'utilisateur complète ensuite ses informations. */
-async function createMissingProfile(user) {
-  const displayName = user.displayName || "";
-  const parts = displayName.split(" ");
-  try {
-    await set(ref(db, "users/" + user.uid), {
-      uid: user.uid,
-      prenom: parts[0] || "",
-      nom: parts.slice(1).join(" "),
-      displayName,
-      email: user.email || "",
-      telephone: "",
-      dateNaissance: "",
-      sexe: "",
-      pays: "",
-      ville: "",
-      photoURL: user.photoURL || "",
-      bio: "",
-      active: true,
-      createdAt: Date.now(),
-      lastLoginAt: Date.now()
-    });
-  } catch (e) {
-    console.warn("Profil non recréé :", e);
-  }
-}
-
-/* -------------------------------------------------------------------------
+/* ==========================================================================
    INSCRIPTION
-   profile : { firstName,lastName,birthDate,gender,country,city,email,phone }
-   Les champs sont enregistrés avec les noms que lisent les pages Genesix
-   (prenom, nom, dateNaissance, sexe, pays, ville, telephone, displayName…).
-   ------------------------------------------------------------------------- */
-export async function registerWithEmail(profile, password) {
-  await setPersistence(auth, browserLocalPersistence);
-  const cred = await createUserWithEmailAndPassword(auth, String(profile.email).trim(), password);
-  const user = cred.user;
-  const displayName = [profile.firstName, profile.lastName].filter(Boolean).join(" ");
+========================================================================== */
 
-  try { await updateProfile(user, { displayName }); } catch (e) {}
-  try { await sendEmailVerification(user); } catch (e) {}
+export async function registerWithEmail(profile, password) {
+  await authPersistenceReady;
+
+  const email = String(profile.email || "").trim();
+
+  const credential = await createUserWithEmailAndPassword(
+    auth,
+    email,
+    password
+  );
+
+  const user = credential.user;
+
+  const displayName = [
+    profile.firstName,
+    profile.lastName
+  ].filter(Boolean).join(" ");
+
+  try {
+    await updateProfile(user, { displayName });
+  } catch (error) {
+    console.warn("Nom de profil non synchronisé :", error);
+  }
+
+  try {
+    await sendEmailVerification(user);
+  } catch (error) {
+    console.warn("E-mail de vérification non envoyé :", error);
+  }
 
   const record = {
     uid: user.uid,
-    prenom: profile.firstName,
-    nom: profile.lastName,
+    prenom: profile.firstName || "",
+    nom: profile.lastName || "",
     displayName,
-    email: user.email,
-    telephone: profile.phone,
-    dateNaissance: profile.birthDate,
-    sexe: profile.gender,
-    pays: profile.country,
-    ville: profile.city,
+    email: user.email || email,
+    telephone: profile.phone || "",
+    dateNaissance: profile.birthDate || "",
+    sexe: profile.gender || "",
+    pays: profile.country || "",
+    ville: profile.city || "",
     photoURL: "",
     bio: "",
     active: true,
+    online: true,
     createdAt: Date.now(),
     lastLoginAt: Date.now()
   };
 
   try {
     await set(ref(db, "users/" + user.uid), record);
-  } catch (e) {
-    /* Le compte Auth est conservé (il n'est plus supprimé) : la connexion recrée
-       le profil. L'erreur réelle est transmise à authErrorMessage pour diagnostic. */
-    console.error("Profil non enregistré :", e);
-    const err = new Error("Profil non enregistré");
-    err.code = "genesix/profile-failed";
-    err.cause = e;
-    throw err;
+  } catch (cause) {
+    console.error("Profil non enregistré :", cause);
+
+    const error = new Error("Profil non enregistré.");
+    error.code = "genesix/profile-failed";
+    error.cause = cause;
+
+    throw error;
   }
 
   await registerDevice(user);
+
   return user;
 }
 
-/* -------------------------------------------------------------------------
-   ENVOI DE FICHIERS — API GENESIX + Cloudinary côté serveur
-   Le navigateur n'expose aucun secret Cloudinary. Le serveur vérifie le
-   jeton Firebase puis téléverse image, vidéo, audio ou document.
-   ------------------------------------------------------------------------- */
-export async function uploadUserFile(file, folder = "media") {
-  const user = auth.currentUser;
-  if (!user) throw new Error("Connexion requise : reconnecte-toi à GENESIX.");
-  if (!(file instanceof Blob)) throw new Error("Fichier invalide.");
-  const MAX_SIZE = 50 * 1024 * 1024;
-  if (file.size <= 0) throw new Error("Le fichier est vide.");
-  if (file.size > MAX_SIZE) throw new Error("Fichier trop volumineux (maximum 50 Mo).");
+/* ==========================================================================
+   DÉCONNEXION VOLONTAIRE
+========================================================================== */
 
-  // Téléversement direct dans Firebase Storage : aucun serveur Cloudinary
-  // ni variable secrète Vercel n'est nécessaire.
-  const cleanFolder = String(folder || "media")
+export async function logout() {
+  const user = auth.currentUser;
+
+  if (user) {
+    try {
+      await update(ref(db, "users/" + user.uid), {
+        online: false,
+        lastSeen: Date.now()
+      });
+    } catch (error) {
+      console.warn("Statut hors ligne non enregistré :", error);
+    }
+  }
+
+  await signOut(auth);
+}
+
+/* ==========================================================================
+   STOCKAGE DES FICHIERS GENESIX
+   Firebase Storage — projet davbot-v2
+
+   Les fichiers sont rangés dans :
+   genesix/UID/nom-du-dossier/fichier
+
+   Les règles Storage doivent autoriser ce chemin.
+========================================================================== */
+
+function cleanStorageFolder(folder) {
+  return String(folder || "media")
     .split("/")
     .filter(Boolean)
-    .map(part => part.replace(/[^a-zA-Z0-9_-]/g, "").slice(0, 60))
+    .map(part =>
+      part.replace(/[^a-zA-Z0-9_-]/g, "").slice(0, 60)
+    )
     .filter(Boolean)
     .join("/");
-  const safeName = String(file.name || "fichier")
+}
+
+function cleanFileName(name) {
+  return String(name || "fichier")
     .replace(/[^a-zA-Z0-9._-]/g, "_")
     .slice(-100) || "fichier";
-  const objectPath = `genesix/${user.uid}/${cleanFolder || "media"}/${Date.now()}_${safeName}`;
-  const contentType = file.type || "application/octet-stream";
+}
+
+function storageErrorMessage(error) {
+  const code = String(error?.code || "");
+
+  if (
+    code.includes("unauthorized") ||
+    code.includes("permission-denied")
+  ) {
+    return "Accès Storage refusé. Vérifie les règles Firebase Storage.";
+  }
+
+  if (
+    code.includes("bucket-not-found") ||
+    code.includes("no-default-bucket")
+  ) {
+    return "Bucket Storage introuvable. Vérifie le bucket dans Firebase Console.";
+  }
+
+  if (
+    code.includes("retry-limit-exceeded") ||
+    code.includes("network-request-failed")
+  ) {
+    return "Connexion interrompue pendant le transfert. Réessaie.";
+  }
+
+  if (code.includes("canceled")) {
+    return "Transfert annulé.";
+  }
+
+  return error?.message || "Échec du téléversement.";
+}
+
+/*
+  Envoi simple :
+  const url = await uploadUserFile(file, "conversations/ID");
+*/
+
+export async function uploadUserFile(file, folder = "media") {
+  const user = auth.currentUser;
+
+  if (!user) {
+    throw new Error("Connexion requise. Reconnecte-toi à GENESIX.");
+  }
+
+  if (!(file instanceof Blob)) {
+    throw new Error("Fichier invalide.");
+  }
+
+  const MAX_SIZE = 50 * 1024 * 1024;
+
+  if (file.size <= 0) {
+    throw new Error("Le fichier est vide.");
+  }
+
+  if (file.size > MAX_SIZE) {
+    throw new Error("Fichier trop volumineux. Maximum : 50 Mo.");
+  }
+
+  const cleanFolder = cleanStorageFolder(folder);
+  const safeName = cleanFileName(file.name);
+
+  const objectPath =
+    "genesix/" +
+    user.uid + "/" +
+    (cleanFolder || "media") + "/" +
+    Date.now() + "_" + safeName;
+
   const objectRef = storageRef(storage, objectPath);
+
   const metadata = {
-    contentType,
-    customMetadata: { ownerUid: user.uid, originalName: safeName }
+    contentType: file.type || "application/octet-stream",
+    customMetadata: {
+      ownerUid: user.uid,
+      originalName: safeName,
+      application: "GENESIX"
+    }
   };
+
   try {
-    const result = await uploadBytes(objectRef, file, metadata);
-    return await getDownloadURL(result.ref);
+    const result = await uploadBytes(
+      objectRef,
+      file,
+      metadata
+    );
+
+    const downloadURL = await getDownloadURL(result.ref);
+
+    if (!downloadURL) {
+      throw new Error("Lien de téléchargement indisponible.");
+    }
+
+    return downloadURL;
+
   } catch (error) {
-    console.error("Firebase Storage upload:", error);
-    const code = error?.code || "";
-    if (code.includes("unauthorized") || code.includes("permission-denied")) {
-      throw new Error("Accès Storage refusé. Publie les règles Storage GENESIX dans Firebase Console.");
-    }
-    if (code.includes("bucket-not-found") || code.includes("no-default-bucket")) {
-      throw new Error("Bucket Firebase Storage introuvable. Active Storage dans le projet davbot-v2.");
-    }
-    throw new Error(error?.message || "Échec du téléversement Firebase Storage.");
+    console.error("GENESIX Storage :", error);
+    throw new Error(storageErrorMessage(error));
   }
 }
 
-/* -------------------------------------------------------------------------
-   NOTIFICATIONS PUSH (Firebase Cloud Messaging) — facultatif
-   Appeler registerPushToken() après un clic de l'utilisateur.
-   Nécessite /firebase-messaging-sw.js à la racine du site.
-   ------------------------------------------------------------------------- */
+/* ==========================================================================
+   ENVOI AVEC PROGRESSION
+   Retourne une tâche uploadBytesResumable.
+========================================================================== */
+
+export function uploadUserFileResumable(file, folder = "media") {
+  const user = auth.currentUser;
+
+  if (!user) {
+    throw new Error("Connexion requise.");
+  }
+
+  if (!(file instanceof Blob) || file.size <= 0) {
+    throw new Error("Fichier invalide.");
+  }
+
+  if (file.size > 50 * 1024 * 1024) {
+    throw new Error("Maximum autorisé : 50 Mo.");
+  }
+
+  const cleanFolder = cleanStorageFolder(folder);
+  const safeName = cleanFileName(file.name);
+
+  const objectPath =
+    "genesix/" +
+    user.uid + "/" +
+    (cleanFolder || "media") + "/" +
+    Date.now() + "_" + safeName;
+
+  const objectRef = storageRef(storage, objectPath);
+
+  return uploadBytesResumable(objectRef, file, {
+    contentType: file.type || "application/octet-stream",
+    customMetadata: {
+      ownerUid: user.uid,
+      originalName: safeName,
+      application: "GENESIX"
+    }
+  });
+}
+
+/* ==========================================================================
+   SUPPRESSION D'UN FICHIER
+========================================================================== */
+
+export async function deleteUserFile(downloadURL) {
+  if (!auth.currentUser) {
+    throw new Error("Connexion requise.");
+  }
+
+  if (!downloadURL) {
+    throw new Error("Adresse du fichier manquante.");
+  }
+
+  try {
+    const objectRef = storageRef(storage, downloadURL);
+    await deleteObject(objectRef);
+    return true;
+  } catch (error) {
+    console.error("Suppression Storage :", error);
+    throw new Error(storageErrorMessage(error));
+  }
+}
+
+/* ==========================================================================
+   NOTIFICATIONS PUSH
+   Nécessite firebase-messaging-sw.js à la racine du site.
+========================================================================== */
+
 export async function registerPushToken() {
   try {
     if (!auth.currentUser) return null;
-    if (!("serviceWorker" in navigator) || !("Notification" in window)) return null;
-    const mod = await import(CDN + "firebase-messaging.js");
-    if (!(await mod.isSupported())) return null;
-    const permission = Notification.permission === "default"
-      ? await Notification.requestPermission() : Notification.permission;
-    if (permission !== "granted") return null;
-    const reg = await navigator.serviceWorker.register("firebase-messaging-sw.js");
-    const messaging = mod.getMessaging(app);
-    const token = await mod.getToken(messaging, { vapidKey: VAPID_KEY, serviceWorkerRegistration: reg });
-    if (!token) return null;
-    await set(ref(db, "users/" + auth.currentUser.uid + "/fcmTokens/" + deviceId()), {
-      token, platform: "web", updatedAt: Date.now()
+
+    if (
+      !("serviceWorker" in navigator) ||
+      !("Notification" in window)
+    ) {
+      return null;
+    }
+
+    const messagingModule = await import(
+      CDN + "firebase-messaging.js"
+    );
+
+    if (!(await messagingModule.isSupported())) {
+      return null;
+    }
+
+    let permission = Notification.permission;
+
+    if (permission === "default") {
+      permission = await Notification.requestPermission();
+    }
+
+    if (permission !== "granted") {
+      return null;
+    }
+
+    const registration =
+      await navigator.serviceWorker.register(
+        "firebase-messaging-sw.js"
+      );
+
+    const messaging = messagingModule.getMessaging(app);
+
+    const token = await messagingModule.getToken(messaging, {
+      vapidKey: VAPID_KEY,
+      serviceWorkerRegistration: registration
     });
+
+    if (!token) return null;
+
+    await set(
+      ref(
+        db,
+        "users/" +
+        auth.currentUser.uid +
+        "/fcmTokens/" +
+        deviceId()
+      ),
+      {
+        token,
+        platform: "web",
+        updatedAt: Date.now()
+      }
+    );
+
     return token;
-  } catch (e) {
-    console.warn("Push indisponible :", e);
+
+  } catch (error) {
+    console.warn("Notifications push indisponibles :", error);
     return null;
   }
 }
 
 export async function onForegroundMessage(callback) {
   try {
-    const mod = await import(CDN + "firebase-messaging.js");
-    if (!(await mod.isSupported())) return () => {};
-    return mod.onMessage(mod.getMessaging(app), callback);
-  } catch (e) { return () => {}; }
+    const messagingModule = await import(
+      CDN + "firebase-messaging.js"
+    );
+
+    if (!(await messagingModule.isSupported())) {
+      return () => {};
+    }
+
+    return messagingModule.onMessage(
+      messagingModule.getMessaging(app),
+      callback
+    );
+
+  } catch (error) {
+    console.warn("Message en premier plan indisponible :", error);
+    return () => {};
+  }
 }
 
-/* -------------------------------------------------------------------------
-   ANALYTICS (facultatif, chargé sans bloquer la page)
-   ------------------------------------------------------------------------- */
+/* ==========================================================================
+   ANALYTICS — FACULTATIF
+========================================================================== */
+
 (async () => {
   try {
-    const mod = await import(CDN + "firebase-analytics.js");
-    if (await mod.isSupported()) mod.getAnalytics(app);
-  } catch (e) { /* ignoré */ }
+    const analyticsModule = await import(
+      CDN + "firebase-analytics.js"
+    );
+
+    if (await analyticsModule.isSupported()) {
+      analyticsModule.getAnalytics(app);
+    }
+  } catch (error) {
+    console.warn("Analytics indisponible :", error);
+  }
 })();
 
-/* Pratique pour les scripts non-module : window.GenesixFirebase */
+/* ==========================================================================
+   COMPATIBILITÉ SCRIPTS GLOBAUX
+========================================================================== */
+
 try {
-  window.GenesixFirebase = { app, auth, db, storage, ref, loginWithEmail, registerWithEmail, logout, conversationIdFor,
-    authErrorMessage, registerPushToken, uploadUserFile, registerDevice };
-} catch (e) {}
+  window.GenesixFirebase = {
+    app,
+    auth,
+    db,
+    storage,
+    ref,
+
+    loginWithEmail,
+    registerWithEmail,
+    logout,
+    keepSessionAlive,
+
+    conversationIdFor,
+    getUserProfile,
+
+    authErrorMessage,
+
+    uploadUserFile,
+    uploadUserFileResumable,
+    deleteUserFile,
+
+    registerDevice,
+    registerPushToken,
+    onForegroundMessage
+  };
+} catch (error) {
+  console.warn("GENESIX global API indisponible :", error);
+}
+
+/* ==========================================================================
+   FIN — GENESIX
+   Jason Aloma 🇨🇩 · Kinshasa
+========================================================================== */
