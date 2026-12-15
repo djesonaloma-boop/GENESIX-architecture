@@ -1,309 +1,772 @@
+
 <!DOCTYPE html>
 <html lang="fr">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
 <meta name="theme-color" content="#050914">
 <title>GENESIX — Conversation</title>
+
 <style>
-:root{--bg:#050914;--surface:#0b1425;--surface2:#101e34;--text:#f4f8ff;--muted:#8293ad;--primary:#00cfff;--border:rgba(0,207,255,.15);--mine:#0a63d6;--mine-text:#fff;--theirs:#14233b}
-body.white{--bg:#eef2f8;--surface:#fff;--surface2:#edf1f7;--text:#142033;--muted:#77849a;--primary:#087bdb;--border:#e0e6ef;--mine:#087bdb;--mine-text:#fff;--theirs:#fff}
-body.black{--bg:#000;--surface:#101010;--surface2:#1b1b1b;--text:#fff;--muted:#999;--primary:#00cfff;--border:#292929;--mine:#0a63d6;--mine-text:#fff;--theirs:#1b1b1b}
-*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
-html,body{height:100%}
-body{background:var(--bg);color:var(--text);font-family:Arial,sans-serif;display:flex;flex-direction:column;height:100dvh}
-button{cursor:pointer;font-family:inherit}
-header{flex:none;background:var(--surface);padding:10px 12px;padding-top:calc(10px + env(safe-area-inset-top));display:flex;align-items:center;gap:10px;border-bottom:1px solid var(--border)}
-.back{width:40px;height:40px;border:1px solid var(--border);background:var(--surface2);color:var(--text);border-radius:12px;font-size:22px;display:grid;place-items:center;flex:none}
-.avatar{width:42px;height:42px;border-radius:50%;object-fit:cover;background:var(--surface2);flex:none}
-.who{flex:1;min-width:0}.who strong{display:block;font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.who small{display:flex;align-items:center;gap:5px;font-size:11px;color:var(--muted);margin-top:3px}
-.head-actions{display:flex;gap:6px}.head-call{width:39px;height:39px;border:1px solid var(--border);background:var(--surface2);color:var(--primary);border-radius:12px;font-size:18px;flex:none}
-#messages{flex:1;overflow-y:auto;padding:14px 12px;display:flex;flex-direction:column;gap:4px;max-width:650px;width:100%;margin:0 auto}
-.day{align-self:center;font-size:11px;color:var(--muted);background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:4px 11px;margin:10px 0 6px}
-.msg{max-width:78%;padding:9px 12px 6px;border-radius:16px;font-size:14px;line-height:1.45;overflow-wrap:anywhere;white-space:pre-wrap;position:relative}
-.msg.mine{align-self:flex-end;background:var(--mine);color:var(--mine-text);border-bottom-right-radius:5px}
-.msg.theirs{align-self:flex-start;background:var(--theirs);border:1px solid var(--border);border-bottom-left-radius:5px}
-.meta{display:flex;justify-content:flex-end;align-items:center;gap:4px;font-size:10px;opacity:.7;margin-top:3px}
-.notice,.hello{align-self:center;text-align:center;color:var(--muted);font-size:12px;line-height:1.7;padding:30px 20px}
-.hello b{display:block;font-size:40px;margin-bottom:8px}
-.composer{flex:none;background:var(--surface);border-top:1px solid var(--border);padding:9px 10px;padding-bottom:calc(9px + env(safe-area-inset-bottom))}
-.composer-in{max-width:650px;margin:auto;display:flex;align-items:flex-end;gap:8px}
-.tool{width:42px;height:42px;border-radius:50%;border:1px solid var(--border);background:var(--surface2);color:var(--primary);display:grid;place-items:center;flex:none}
-textarea{flex:1;max-height:120px;min-height:42px;resize:none;border:1px solid var(--border);background:var(--surface2);color:var(--text);border-radius:21px;padding:11px 15px;font-size:14px;font-family:inherit;outline:none;line-height:1.35}
-textarea::placeholder{color:var(--muted)}
-.send{width:42px;height:42px;border-radius:50%;border:0;background:linear-gradient(135deg,#0077ff,#00cfff);color:#fff;display:grid;place-items:center;flex:none}
-.send:disabled{opacity:.4}
-.emojis{display:none;max-width:650px;margin:0 auto 8px;flex-wrap:wrap;gap:4px;background:var(--surface2);border:1px solid var(--border);border-radius:14px;padding:8px}
-.emojis.show{display:flex}
-.emojis button{border:0;background:transparent;font-size:24px;width:40px;height:40px;border-radius:10px}
-.emojis button:active{background:var(--surface)}
-.tool:disabled{opacity:.45}.media-preview{max-width:220px;max-height:260px;border-radius:12px;display:block;margin:3px 0}.audio-player{width:220px;max-width:100%;height:38px}
+:root{
+ --bg:#050914;
+ --panel:#0b1425;
+ --panel2:#101d32;
+ --cyan:#00d4ff;
+ --blue:#087bff;
+ --text:#f4f8ff;
+ --muted:#91a3bd;
+ --border:rgba(255,255,255,.08);
+ --mine:linear-gradient(135deg,#075b9d,#087bff);
+ --other:#14243b;
+}
+*{box-sizing:border-box}
+html,body{margin:0;width:100%;height:100%;overflow:hidden}
+body{
+ background:var(--bg);color:var(--text);
+ font-family:Arial,Helvetica,sans-serif;
+}
+button,input,textarea{font:inherit}
+button{cursor:pointer;border:0}
+.app{
+ height:100dvh;display:flex;flex-direction:column;
+ max-width:850px;margin:auto;
+ background:
+ radial-gradient(circle at 50% 0%,rgba(0,145,255,.09),transparent 40%),
+ var(--bg);
+}
+header{
+ height:70px;flex-shrink:0;display:flex;align-items:center;
+ gap:11px;padding:0 13px;background:rgba(9,19,36,.96);
+ border-bottom:1px solid var(--border);
+}
+.back{
+ width:37px;height:37px;border-radius:50%;
+ background:var(--panel2);color:white;font-size:23px;
+}
+.avatar{
+ width:43px;height:43px;border-radius:50%;
+ object-fit:cover;background:#14243b;
+ border:2px solid rgba(0,212,255,.45);
+}
+.person{min-width:0;flex:1}
+.person strong{
+ display:block;font-size:15px;white-space:nowrap;
+ overflow:hidden;text-overflow:ellipsis;
+}
+.person small{display:block;color:var(--muted);font-size:11px;margin-top:4px}
+.actions{display:flex;gap:7px}
+.action{
+ width:37px;height:37px;border-radius:50%;
+ background:#13243b;color:var(--cyan);font-size:17px;
+}
+.messages{
+ flex:1;overflow-y:auto;padding:17px 12px 20px;
+ display:flex;flex-direction:column;gap:11px;
+ scroll-behavior:smooth;
+}
+.day{
+ align-self:center;background:#12223a;color:#a9bad0;
+ padding:6px 13px;border-radius:20px;font-size:10px;
+}
+.message{
+ max-width:82%;min-width:70px;padding:10px 12px;
+ border-radius:16px;position:relative;overflow-wrap:anywhere;
+ font-size:14px;line-height:1.45;
+ box-shadow:0 3px 12px rgba(0,0,0,.12);
+}
+.message.mine{
+ align-self:flex-end;background:var(--mine);
+ border-bottom-right-radius:4px;
+}
+.message.other{
+ align-self:flex-start;background:var(--other);
+ border:1px solid var(--border);
+ border-bottom-left-radius:4px;
+}
+.message img{
+ display:block;max-width:100%;max-height:280px;
+ border-radius:11px;margin-bottom:5px;object-fit:cover;
+}
+.message video{width:100%;max-height:280px;border-radius:10px}
+.message audio{width:230px;max-width:100%}
+.message a{color:#8deaff;word-break:break-all}
+.message .time{
+ display:block;text-align:right;font-size:9px;
+ opacity:.7;margin-top:5px;
+}
+.message .file{
+ display:flex;align-items:center;gap:10px;
+ padding:8px;background:rgba(0,0,0,.15);
+ border-radius:9px;
+}
+.file-icon{font-size:25px}
+.file-info{min-width:0}
+.file-info strong{display:block;font-size:12px;word-break:break-all}
+.file-info small{font-size:10px;opacity:.7}
+.system{
+ align-self:center;color:var(--muted);font-size:11px;
+ text-align:center;padding:10px;
+}
+.composer{
+ flex-shrink:0;padding:9px 10px calc(9px + env(safe-area-inset-bottom));
+ background:rgba(9,19,36,.98);
+ border-top:1px solid var(--border);
+}
+.tools{display:flex;align-items:center;gap:8px}
+.tool{
+ width:39px;height:39px;flex-shrink:0;
+ border-radius:50%;background:#14243b;color:var(--cyan);
+ font-size:19px;
+}
+#messageInput{
+ flex:1;min-width:0;max-height:110px;resize:none;
+ border:1px solid var(--border);outline:none;
+ border-radius:22px;background:#101d32;color:white;
+ padding:11px 14px;font-size:14px;
+}
+#messageInput:focus{border-color:var(--cyan)}
+.send{
+ width:42px;height:42px;border-radius:50%;
+ color:white;background:linear-gradient(135deg,#00a9e8,#087bff);
+ font-size:19px;
+}
+#fileInput{display:none}
+#statusMessage{
+ text-align:center;font-size:11px;color:var(--muted);
+ padding:4px;min-height:17px;
+}
+.upload-progress{
+ display:none;height:3px;background:#14243b;
+ overflow:hidden;margin-bottom:6px;border-radius:5px;
+}
+.upload-progress span{
+ display:block;height:100%;width:35%;
+ background:var(--cyan);animation:loading 1s infinite alternate;
+}
+@keyframes loading{from{width:15%}to{width:90%}}
+.empty{
+ margin:auto;text-align:center;color:var(--muted);
+ font-size:13px;line-height:1.8;
+}
+#recording{
+ display:none;color:#ff6b78;font-size:11px;
+ margin:0 0 7px 9px;
+}
+@media(min-width:700px){
+ body{background:#020611}
+ .app{border-left:1px solid var(--border);border-right:1px solid var(--border)}
+}
 </style>
 </head>
+
 <body>
+<div class="app">
+
 <header>
-  <button class="back" id="backBtn" aria-label="Retour">‹</button>
-  <img class="avatar" id="peerPhoto" alt="" src="https://ui-avatars.com/api/?name=G&background=087bff&color=fff">
-  <div class="who"><strong id="peerName">Conversation</strong><small><span id="peerSub">Discussion privée</span></small></div>
-  <div class="head-actions"><button class="head-call" id="voiceCall" title="Appel vocal">☎</button><button class="head-call" id="videoCall" title="Appel vidéo">▣</button></div>
+ <button class="back" onclick="history.back()" aria-label="Retour">‹</button>
+
+ <img id="contactPhoto" class="avatar"
+ src="https://placehold.co/100x100/14243b/00d4ff?text=G"
+ alt="Photo de profil">
+
+ <div class="person">
+  <strong id="contactName">Chargement...</strong>
+  <small id="contactStatus">Connexion...</small>
+ </div>
+
+ <div class="actions">
+  <button class="action" id="voiceCall" title="Appel vocal">☎</button>
+  <button class="action" id="videoCall" title="Appel vidéo">▣</button>
+ </div>
 </header>
 
-<div id="messages"><div class="notice" id="loading">Chargement de la conversation...</div></div>
+<main class="messages" id="messages">
+ <div class="empty" id="loadingMessages">Chargement de la conversation...</div>
+</main>
 
 <div class="composer">
-  <div class="emojis" id="emojis"></div>
-  <div class="composer-in">
-    <button class="tool" id="emojiBtn" type="button" aria-label="Emojis">😊</button>
-    <button class="tool" id="photoBtn" type="button" aria-label="Envoyer une photo">▧</button><input id="photoInput" type="file" accept="image/*" hidden>
-    <button class="tool" id="fileBtn" type="button" aria-label="Envoyer un fichier ou une application">📎</button><input id="fileInput" type="file" hidden>
-    <textarea id="input" rows="1" placeholder="Écrire un message..." maxlength="2000"></textarea>
-    <button class="tool" id="micBtn" type="button" aria-label="Enregistrer un vocal">🎙</button>
-    <button class="send" id="sendBtn" type="button" aria-label="Envoyer" disabled>➜</button>
-  </div>
+ <div id="recording">● Enregistrement du message vocal...</div>
+ <div class="upload-progress" id="uploadProgress"><span></span></div>
+ <div id="statusMessage"></div>
+
+ <div class="tools">
+  <button class="tool" id="attachButton" title="Envoyer un fichier">＋</button>
+  <input type="file" id="fileInput"
+   accept="image/*,video/*,audio/*,.pdf,.doc,.docx,.txt,.zip,.rar,.apk,.aab,.xapk,.apks">
+
+  <button class="tool" id="cameraButton" title="Envoyer une photo">▧</button>
+  <button class="tool" id="micButton" title="Message vocal">🎙</button>
+
+  <textarea id="messageInput" rows="1"
+   placeholder="Écrire un message..."></textarea>
+
+  <button class="send" id="sendButton" title="Envoyer">➤</button>
+ </div>
 </div>
 
-<script>
-const t=localStorage.getItem("genesix_theme")||"dark";
-if(t==="white")document.body.classList.add("white");
-if(t==="black")document.body.classList.add("black");
-</script>
+</div>
+
 <script type="module">
 import {
-  auth,db,ref,get,set,update,push,onValue,onChildAdded,query,orderByKey,limitToLast,
-  increment,onAuthStateChanged,conversationIdFor,uploadUserFile
+ auth, db, ref, get, set, update, push,
+ onValue, onChildAdded, onAuthStateChanged,
+ uploadUserFile, conversationIdFor
 } from "./assets/js/firebase.js";
 
-const $=id=>document.getElementById(id);
-const box=$("messages"),input=$("input"),sendBtn=$("sendBtn");
-const params=new URLSearchParams(location.search);
+/* =========================================
+   GENESIX — CONVERSATION
+   Créé par Jason Aloma 🇨🇩
+   Kinshasa, RDC
+   Firebase : davbot-v2
+========================================= */
 
-let me=null,other=null,cid=null,canSend=true,lastDay="",seen=new Set(),stop=null;
+const $ = id => document.getElementById(id);
 
-$("backBtn").addEventListener("click",()=>{location.href="discussions.html"});
+const messagesBox = $("messages");
+const input = $("messageInput");
+const fileInput = $("fileInput");
 
-const EMOJIS=["😀","😂","😍","🥰","😎","🤔","😢","😡","👍","👏","🙏","🔥","🎉","❤️","💙","😴","🤝","💪","🙌","✨","😅","🤗","😘","👋"];
-EMOJIS.forEach(e=>{
-  const b=document.createElement("button");b.type="button";b.textContent=e;
-  b.addEventListener("click",()=>{input.value+=e;input.focus();refreshSend()});
-  $("emojis").appendChild(b);
-});
-$("emojiBtn").addEventListener("click",()=>$("emojis").classList.toggle("show"));
+let me = null;
+let otherUid = null;
+let cid = null;
+let recording = false;
+let recorder = null;
+let audioChunks = [];
+let mediaStream = null;
+let messageListenerStarted = false;
+let knownMessages = new Set();
 
-function esc(v){return String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
-function hhmm(ts){return new Date(ts).toLocaleTimeString("fr-FR",{hour:"2-digit",minute:"2-digit"})}
-function dayLabel(ts){
-  const d=new Date(ts),n=new Date(),y=new Date(Date.now()-864e5);
-  if(d.toDateString()===n.toDateString())return "Aujourd'hui";
-  if(d.toDateString()===y.toDateString())return "Hier";
-  return d.toLocaleDateString("fr-FR",{day:"numeric",month:"long",year:"numeric"});
+const params = new URLSearchParams(location.search);
+
+/* Récupération du destinataire */
+otherUid =
+ params.get("uid") ||
+ params.get("to") ||
+ params.get("user") ||
+ params.get("contact");
+
+function showStatus(message, error=false){
+ $("statusMessage").textContent = message || "";
+ $("statusMessage").style.color = error ? "#ff7b86" : "#91a3bd";
 }
-function refreshSend(){sendBtn.disabled=!canSend||!input.value.trim()}
-function autosize(){input.style.height="auto";input.style.height=Math.min(input.scrollHeight,120)+"px"}
-function nearBottom(){return box.scrollHeight-box.scrollTop-box.clientHeight<140}
-function scrollDown(){box.scrollTop=box.scrollHeight}
 
-function addMessage(id,m){
-  if(seen.has(id))return;seen.add(id);
-  const l=$("loading");if(l)l.remove();
-  const h=$("hello");if(h)h.remove();
-  const stick=nearBottom()||m.from===me;
-  const ts=Number(m.createdAt)||Date.now();
-  const label=dayLabel(ts);
-  if(label!==lastDay){
-    lastDay=label;
-    const d=document.createElement("div");d.className="day";d.textContent=label;box.appendChild(d);
+function setLoading(message){
+ messagesBox.innerHTML =
+ `<div class="empty">${message}</div>`;
+}
+
+function escapeHTML(value=""){
+ return String(value).replace(/[&<>"']/g, char => ({
+  "&":"&amp;","<":"&lt;",">":"&gt;",
+  '"':"&quot;","'":"&#039;"
+ }[char]));
+}
+
+function formatTime(timestamp){
+ const date = new Date(timestamp || Date.now());
+ return date.toLocaleTimeString("fr-FR",{
+  hour:"2-digit",minute:"2-digit"
+ });
+}
+
+function formatSize(bytes){
+ if(!bytes) return "";
+ const units=["o","Ko","Mo","Go"];
+ let size=bytes,index=0;
+ while(size>=1024 && index<units.length-1){
+  size/=1024;index++;
+ }
+ return size.toFixed(1)+" "+units[index];
+}
+
+function scrollBottom(){
+ messagesBox.scrollTop=messagesBox.scrollHeight;
+}
+
+/* =========================================
+   PROFIL DU DESTINATAIRE
+========================================= */
+
+async function loadContact(){
+ if(!otherUid) {
+  $("contactName").textContent="Contact introuvable";
+  $("contactStatus").textContent="Identifiant manquant";
+  setLoading("Ouvre une conversation depuis tes discussions.");
+  return;
+ }
+
+ try{
+  const snapshot=await get(ref(db,"users/"+otherUid));
+
+  if(!snapshot.exists()){
+   $("contactName").textContent="Utilisateur";
+   $("contactStatus").textContent="Profil indisponible";
+   return;
   }
-  const mine=m.from===me;
-  const el=document.createElement("div");
-  el.className="msg "+(mine?"mine":"theirs");
-  if(m.type==="image"&&m.url){const a=document.createElement("a");a.href=m.url;a.target="_blank";a.rel="noopener";const img=document.createElement("img");img.className="media-preview";img.src=m.url;img.alt="Photo reçue";a.appendChild(img);el.appendChild(a)}
-  else if(m.type==="audio"&&m.url){const audio=document.createElement("audio");audio.className="audio-player";audio.controls=true;audio.src=m.url;el.appendChild(audio)}
-  else if((m.type==="file"||m.type==="application")&&m.url){
-    const link=document.createElement("a");link.href=m.url;link.target="_blank";link.rel="noopener";link.download=m.fileName||"fichier";
-    link.textContent="📎 "+(m.fileName||"Télécharger le fichier");link.style.cssText="display:block;color:inherit;text-decoration:underline;overflow-wrap:anywhere;padding:8px 0";
-    el.appendChild(link);
-    if(m.fileSize){const size=document.createElement("small");size.textContent=(m.fileSize/1024/1024).toFixed(2)+" Mo";el.appendChild(size)}
-  }
-  else {const text=document.createElement("div");text.textContent=m.text||"";el.appendChild(text)}
-  const meta=document.createElement("div");meta.className="meta";meta.textContent=hhmm(ts);el.appendChild(meta);
-  box.appendChild(el);
-  if(stick)scrollDown();
-  if(!mine)markRead();
+
+  const user=snapshot.val() || {};
+  const name=[
+   user.prenom || user.firstName || "",
+   user.nom || user.lastName || ""
+  ].filter(Boolean).join(" ") ||
+  user.displayName || user.name || user.username || "Utilisateur";
+
+  $("contactName").textContent=name;
+
+  const photo=user.photoURL || user.photoUrl ||
+   user.photo || user.avatar || "";
+
+  if(photo) $("contactPhoto").src=photo;
+
+  $("contactStatus").textContent=
+   user.online===true ? "En ligne" : "GENESIX";
+
+ }catch(error){
+  console.error("Profil:",error);
+  $("contactStatus").textContent="Profil indisponible";
+ }
 }
 
-let readTimer=null;
-function markRead(){
-  clearTimeout(readTimer);
-  readTimer=setTimeout(async()=>{
-    try{
-      const r=ref(db,"userConversations/"+me+"/"+cid);
-      const s=await get(r);
-      if(s.exists()&&Number(s.val().unreadCount)>0)await update(r,{unreadCount:0});
-    }catch(e){}
-  },400);
-}
-
-function showHello(name){
-  box.innerHTML=`<div class="hello" id="hello"><b>👋</b>Dites bonjour à ${esc(name)} !<br>Vos messages sont réservés à vous deux.</div>`;
-}
-
-async function loadPeer(){
-  let p={};
-  try{const s=await get(ref(db,"users/"+other));if(s.exists())p=s.val()}catch(e){}
-  const name=p.displayName||[p.prenom,p.nom].filter(Boolean).join(" ")||"Membre GENESIX";
-  $("peerName").textContent=name;
-  $("peerPhoto").src=p.photoURL||p.photo||"https://ui-avatars.com/api/?name="+encodeURIComponent(name)+"&background=087bff&color=fff";
-  return {name,profile:p};
-}
-
-async function checkBlocks(name){
-  try{
-    const [mine,theirs]=await Promise.all([
-      get(ref(db,"users/"+me+"/blockedUsers/"+other)),
-      get(ref(db,"users/"+other+"/blockedUsers/"+me))
-    ]);
-    if(mine.exists()){canSend=false;$("peerSub").textContent="Contact bloqué";return "Vous avez bloqué "+name+". Débloquez ce contact pour lui écrire."}
-    if(theirs.exists()){canSend=false;$("peerSub").textContent="Indisponible";return "Vous ne pouvez pas écrire à ce contact pour le moment."}
-  }catch(e){}
-  return "";
-}
+/* =========================================
+   CRÉATION / INITIALISATION CONVERSATION
+========================================= */
 
 async function ensureConversation(){
-  let ok=false;
-  try{const s=await get(ref(db,"conversations/"+cid+"/members"));ok=s.exists()&&s.val()[me]===true}catch(e){ok=false}
-  if(ok)return;
-  await set(ref(db,"conversations/"+cid),{
-    members:{[me]:true,[other]:true},
-    createdAt:Date.now()
+ cid=conversationIdFor(me.uid,otherUid);
+
+ const conversationRef=ref(db,"conversations/"+cid);
+ const snapshot=await get(conversationRef);
+
+ if(!snapshot.exists()){
+  const members={};
+  members[me.uid]=true;
+  members[otherUid]=true;
+
+  await set(conversationRef,{
+   members,
+   createdAt:Date.now(),
+   createdBy:me.uid
   });
-}
+ }else{
+  const data=snapshot.val() || {};
+  const members=data.members || {};
 
-async function resolveOther(){
-  const asUid=params.get("uid");
-  if(asUid)return asUid;
-  const id=params.get("conversationId");
-  if(!id)return null;
-  try{
-    const s=await get(ref(db,"userConversations/"+me+"/"+id));
-    if(s.exists()&&s.val().otherUid)return s.val().otherUid;
-  }catch(e){}
-  return id.split("_").find(x=>x&&x!==me)||null;
-}
-
-async function send(){
-  const text=input.value.trim();
-  if(!text||!canSend)return;
-  input.value="";autosize();refreshSend();$("emojis").classList.remove("show");
-  const now=Date.now();
-  try{
-    const r=push(ref(db,"conversations/"+cid+"/messages"));
-    await set(r,{from:me,text,createdAt:now});
-    const preview=text.length>80?text.slice(0,80)+"…":text;
-    await update(ref(db,"userConversations/"+me+"/"+cid),{
-      type:"person",otherUid:other,lastMessage:preview,lastMessageAt:now,unreadCount:0,active:true
-    });
-    // L'index de l'autre utilisateur sera créé à sa première ouverture
-    // pour respecter les règles qui limitent chaque compte à ses propres données.
-  }catch(e){
-    console.error("Envoi :",e);
-    input.value=text;autosize();refreshSend();
-    alert("Message non envoyé. Vérifiez votre connexion et les règles Firebase.");
+  if(!members[me.uid] || !members[otherUid]){
+   throw new Error("Tu n'es pas autorisé à ouvrir cette conversation.");
   }
-}
-
-// Envoi de photos et de notes vocales via Firebase Storage.
-async function uploadAndSend(file,type){
- if(!file||!canSend)return;
- if(file.size>50*1024*1024){alert("Fichier trop volumineux (maximum 50 Mo).");return;}
- const buttons=[$("photoBtn"),$("fileBtn"),$("micBtn"),sendBtn];buttons.forEach(b=>{if(b)b.disabled=true});
- try{
-  const url=await uploadUserFile(file,"conversations/"+cid);
-  const now=Date.now(),r=push(ref(db,"conversations/"+cid+"/messages"));
-  const payload={from:me,type,url,createdAt:now,fileName:file.name||type,fileSize:file.size,mimeType:file.type||"application/octet-stream"};
-  await set(r,payload);
-  const preview=type==="image"?"📷 Photo":type==="audio"?"🎙 Message vocal":"📎 "+(file.name||"Fichier");
-  await update(ref(db,"userConversations/"+me+"/"+cid),{type:"person",otherUid:other,lastMessage:preview,lastMessageAt:now,unreadCount:0,active:true});
- }catch(e){console.error("Média:",e);alert("Envoi impossible : "+(e.message||"Vérifie Firebase Storage et ses règles."));}
- finally{buttons.forEach(b=>{if(b)b.disabled=false});refreshSend();}
-}
-$("photoBtn").addEventListener("click",()=>$ ("photoInput").click());
-$("photoInput").addEventListener("change",async e=>{const f=e.target.files?.[0];if(f)await uploadAndSend(f,"image");e.target.value="";});
-$("fileBtn").addEventListener("click",()=>$("fileInput").click());
-$("fileInput").addEventListener("change",async e=>{
- const f=e.target.files?.[0];
- if(f){
-   const isApp=/\\.(apk|aab|xapk|apks)$/i.test(f.name);
-   await uploadAndSend(f,isApp?"application":"file");
  }
- e.target.value="";
-});
-let recorder=null,recordChunks=[],recordStream=null;
-$("micBtn").addEventListener("click",async()=>{
- const b=$("micBtn");
- if(recorder&&recorder.state==="recording"){recorder.stop();b.textContent="🎙";b.title="Enregistrer un vocal";return;}
- if(!navigator.mediaDevices?.getUserMedia||!window.MediaRecorder){alert("L'enregistrement vocal n'est pas pris en charge par ce navigateur. Ouvre GENESIX en HTTPS.");return;}
- try{
-  recordStream=await navigator.mediaDevices.getUserMedia({audio:true});
-  recordChunks=[];recorder=new MediaRecorder(recordStream);
-  recorder.ondataavailable=e=>{if(e.data.size)recordChunks.push(e.data)};
-  recorder.onstop=async()=>{const blob=new Blob(recordChunks,{type:recorder.mimeType||"audio/webm"});recordStream?.getTracks().forEach(t=>t.stop());recordStream=null;if(blob.size)await uploadAndSend(new File([blob],"message-vocal.webm",{type:blob.type}),"audio");};
-  recorder.start();b.textContent="■";b.title="Arrêter et envoyer";
- }catch(e){console.error(e);alert("Micro inaccessible. Autorise le microphone dans Android et le navigateur.");}
-});
-async function startCall(type){
- if(!me||!other)return;
- try{
-  const callId=push(ref(db,"userCalls/"+me));
-  const now=Date.now();
-  await set(callId,{otherUid:other,type,status:"outgoing",createdAt:now});
-  // Invitation de signalisation : un service WebRTC/écran d'appel est nécessaire pour établir l'audio/vidéo en direct.
-  await set(ref(db,"callInvitations/"+other+"/"+callId.key),{callId:callId.key,from:me,type,status:"ringing",createdAt:now});
-  alert(type==="video"?"Invitation d'appel vidéo envoyée. L'appel en direct nécessite le module WebRTC côté destinataire.":"Invitation d'appel vocal envoyée. L'appel en direct nécessite le module WebRTC côté destinataire.");
- }catch(e){console.error(e);alert("Impossible d'envoyer l'invitation : vérifie les règles Firebase.");}
-}
-$("voiceCall").addEventListener("click",()=>startCall("audio"));
-$("videoCall").addEventListener("click",()=>startCall("video"));
 
-sendBtn.addEventListener("click",send);
-input.addEventListener("input",()=>{autosize();refreshSend()});
-input.addEventListener("keydown",e=>{
-  if(e.key==="Enter"&&!e.shiftKey&&!/Mobi|Android/i.test(navigator.userAgent)){e.preventDefault();send()}
+ /* Index personnel de la conversation */
+ await update(ref(db,"userConversations/"+me.uid+"/"+cid),{
+  uid:otherUid,
+  updatedAt:Date.now()
+ });
+}
+
+/* =========================================
+   AFFICHAGE DES MESSAGES
+========================================= */
+
+function renderMessage(id,data){
+ if(knownMessages.has(id)) return;
+ knownMessages.add(id);
+
+ const mine=data.from===me.uid ||
+  data.senderId===me.uid;
+
+ const element=document.createElement("div");
+ element.className="message "+(mine?"mine":"other");
+
+ const type=data.type || "text";
+ const content=data.text || data.message || "";
+ const url=data.url || data.fileURL || data.imageURL || "";
+ const name=data.fileName || data.name || "Fichier";
+ const size=data.fileSize || 0;
+
+ let body="";
+
+ if(type==="text"){
+  body=`<div>${escapeHTML(content).replace(/\n/g,"<br>")}</div>`;
+ }
+ else if(type==="image" || type==="photo"){
+  body=url
+   ? `<img src="${escapeHTML(url)}" alt="Photo envoyée" loading="lazy">`
+   : `<div>Photo indisponible</div>`;
+  if(content) body+=`<div>${escapeHTML(content)}</div>`;
+ }
+ else if(type==="video"){
+  body=url
+   ? `<video controls playsinline preload="metadata" src="${escapeHTML(url)}"></video>`
+   : `<div>Vidéo indisponible</div>`;
+ }
+ else if(type==="audio" || type==="voice"){
+  body=url
+   ? `<audio controls preload="metadata" src="${escapeHTML(url)}"></audio>`
+   : `<div>Message vocal indisponible</div>`;
+ }
+ else if(type==="file" || type==="application"){
+  body=`
+   <a href="${escapeHTML(url)}" target="_blank" rel="noopener"
+      download="${escapeHTML(name)}" style="text-decoration:none;color:white">
+    <div class="file">
+     <span class="file-icon">📁</span>
+     <span class="file-info">
+      <strong>${escapeHTML(name)}</strong>
+      <small>${formatSize(size)} · Télécharger</small>
+     </span>
+    </div>
+   </a>`;
+ }else{
+  body=url
+   ? `<a href="${escapeHTML(url)}" target="_blank" rel="noopener">Ouvrir le fichier</a>`
+   : escapeHTML(content || "Message");
+ }
+
+ const timestamp=data.createdAt || data.timestamp || Date.now();
+
+ element.innerHTML=`
+  ${body}
+  <span class="time">${formatTime(timestamp)}${mine?" ✓":""}</span>
+ `;
+
+ messagesBox.appendChild(element);
+ scrollBottom();
+}
+
+function listenMessages(){
+ if(messageListenerStarted) return;
+ messageListenerStarted=true;
+
+ $("loadingMessages").remove();
+
+ const messagesRef=ref(db,"conversations/"+cid+"/messages");
+
+ onChildAdded(messagesRef,snapshot=>{
+  if(snapshot.exists()){
+   renderMessage(snapshot.key,snapshot.val() || {});
+  }
+ },error=>{
+  console.error("Lecture messages:",error);
+  showStatus("Impossible de charger les messages. Vérifie les règles Firebase.",true);
+ });
+}
+
+/* =========================================
+   ENVOI D'UN MESSAGE TEXTE
+========================================= */
+
+async function sendText(){
+ const text=input.value.trim();
+ if(!text || !me || !cid) return;
+
+ input.value="";
+ input.style.height="auto";
+
+ try{
+  const messagesRef=ref(db,"conversations/"+cid+"/messages");
+  const newMessage=push(messagesRef);
+
+  await set(newMessage,{
+   from:me.uid,
+   to:otherUid,
+   type:"text",
+   text,
+   createdAt:Date.now()
+  });
+
+  await update(ref(db,"userConversations/"+me.uid+"/"+cid),{
+   uid:otherUid,
+   lastMessage:text.slice(0,120),
+   updatedAt:Date.now()
+  });
+
+ }catch(error){
+  console.error("Envoi texte:",error);
+  input.value=text;
+  showStatus("Échec d'envoi : "+error.message,true);
+ }
+}
+
+$("sendButton").addEventListener("click",sendText);
+
+input.addEventListener("keydown",event=>{
+ if(event.key==="Enter" && !event.shiftKey){
+  event.preventDefault();
+  sendText();
+ }
 });
+
+input.addEventListener("input",()=>{
+ input.style.height="auto";
+ input.style.height=Math.min(input.scrollHeight,110)+"px";
+});
+
+/* =========================================
+   ENVOI PHOTO / VIDÉO / FICHIER / APK
+========================================= */
+
+$("attachButton").addEventListener("click",()=>{
+ fileInput.removeAttribute("accept");
+ fileInput.click();
+});
+
+$("cameraButton").addEventListener("click",()=>{
+ fileInput.accept="image/*";
+ fileInput.click();
+});
+
+fileInput.addEventListener("change",async()=>{
+ const file=fileInput.files?.[0];
+ if(!file) return;
+
+ fileInput.value="";
+
+ if(!me || !cid){
+  showStatus("Conversation non prête.",true);
+  return;
+ }
+
+ if(file.size>50*1024*1024){
+  showStatus("Fichier trop volumineux. Maximum : 50 Mo.",true);
+  return;
+ }
+
+ let type="file";
+
+ if(file.type.startsWith("image/")) type="image";
+ else if(file.type.startsWith("video/")) type="video";
+ else if(file.type.startsWith("audio/")) type="audio";
+ else if(/\.(apk|aab|xapk|apks)$/i.test(file.name)) type="application";
+
+ await uploadAndSend(file,type);
+});
+
+async function uploadAndSend(file,type){
+ $("uploadProgress").style.display="block";
+ showStatus("Envoi du fichier...");
+
+ try{
+  /*
+   * uploadUserFile envoie dans le Storage Firebase.
+   * Le chemin est automatiquement placé dans le dossier
+   * de l'utilisateur connecté.
+   */
+  const url=await uploadUserFile(
+   file,
+   "conversations/"+cid
+  );
+
+  if(!url) throw new Error("Firebase n'a pas retourné de lien.");
+
+  const messagesRef=ref(db,"conversations/"+cid+"/messages");
+  const newMessage=push(messagesRef);
+
+  await set(newMessage,{
+   from:me.uid,
+   to:otherUid,
+   type,
+   url,
+   fileURL:url,
+   fileName:file.name,
+   fileSize:file.size,
+   mimeType:file.type || "application/octet-stream",
+   createdAt:Date.now()
+  });
+
+  await update(ref(db,"userConversations/"+me.uid+"/"+cid),{
+   uid:otherUid,
+   lastMessage:type==="image"?"📷 Photo":
+    type==="video"?"🎥 Vidéo":
+    type==="audio"?"🎙 Message vocal":"📎 "+file.name,
+   updatedAt:Date.now()
+  });
+
+  showStatus("Fichier envoyé.");
+
+ }catch(error){
+  console.error("Upload GENESIX:",error);
+  showStatus("Échec du transfert : "+error.message,true);
+ }finally{
+  $("uploadProgress").style.display="none";
+ }
+}
+
+/* =========================================
+   MESSAGE VOCAL
+========================================= */
+
+$("micButton").addEventListener("click",async()=>{
+ if(!recording){
+  await startRecording();
+ }else{
+  stopRecording();
+ }
+});
+
+async function startRecording(){
+ try{
+  if(!navigator.mediaDevices?.getUserMedia){
+   throw new Error("Microphone non disponible. Utilise HTTPS.");
+  }
+
+  mediaStream=await navigator.mediaDevices.getUserMedia({
+   audio:true
+  });
+
+  audioChunks=[];
+
+  const mimeTypes=[
+   "audio/webm;codecs=opus",
+   "audio/webm",
+   "audio/mp4"
+  ];
+
+  const mimeType=mimeTypes.find(type=>
+   MediaRecorder.isTypeSupported(type)
+  );
+
+  recorder=mimeType
+   ? new MediaRecorder(mediaStream,{mimeType})
+   : new MediaRecorder(mediaStream);
+
+  recorder.ondataavailable=event=>{
+   if(event.data && event.data.size>0){
+    audioChunks.push(event.data);
+   }
+  };
+
+  recorder.onstop=async()=>{
+   try{
+    const blob=new Blob(audioChunks,{
+     type:recorder.mimeType || "audio/webm"
+    });
+
+    if(blob.size===0){
+     showStatus("Enregistrement vide.",true);
+     return;
+    }
+
+    const extension=blob.type.includes("mp4")?"m4a":"webm";
+    const file=new File(
+     [blob],
+     "message-vocal-"+Date.now()+"."+extension,
+     {type:blob.type}
+    );
+
+    await uploadAndSend(file,"audio");
+
+   }catch(error){
+    console.error(error);
+    showStatus("Impossible d'envoyer le vocal.",true);
+   }finally{
+    mediaStream?.getTracks().forEach(track=>track.stop());
+    mediaStream=null;
+   }
+  };
+
+  recorder.start();
+  recording=true;
+  $("recording").style.display="block";
+  $("micButton").textContent="■";
+  showStatus("Appuie encore pour arrêter.");
+
+ }catch(error){
+  console.error("Microphone:",error);
+  showStatus("Microphone refusé ou indisponible : "+error.message,true);
+  mediaStream?.getTracks().forEach(track=>track.stop());
+ }
+}
+
+function stopRecording(){
+ if(recorder && recorder.state!=="inactive"){
+  recorder.stop();
+ }
+ recording=false;
+ $("recording").style.display="none";
+ $("micButton").textContent="🎙";
+ showStatus("Préparation du message vocal...");
+}
+
+/* =========================================
+   APPELS
+   Enregistre une invitation d'appel.
+   Ce code ne remplace pas WebRTC.
+========================================= */
+
+async function createCall(type){
+ if(!me || !otherUid) return;
+
+ try{
+  const invitation=push(ref(db,"callInvitations/"+otherUid));
+
+  await set(invitation,{
+   from:me.uid,
+   to:otherUid,
+   conversationId:cid,
+   type,
+   status:"ringing",
+   createdAt:Date.now()
+  });
+
+  showStatus("Invitation d'appel envoyée.");
+
+ }catch(error){
+  console.error("Appel:",error);
+  showStatus("Impossible d'envoyer l'invitation : "+error.message,true);
+ }
+}
+
+$("voiceCall").addEventListener("click",()=>{
+ createCall("audio");
+});
+
+$("videoCall").addEventListener("click",()=>{
+ createCall("video");
+});
+
+/* =========================================
+   AUTHENTIFICATION ET DÉMARRAGE
+========================================= */
 
 onAuthStateChanged(auth,async user=>{
-  if(stop){stop();stop=null}
-  if(!user){location.replace("login.html");return}
-  me=user.uid;
-  other=await resolveOther();
-  if(!other||other===me){location.replace("nouvelle-discussion.html");return}
-  cid=conversationIdFor(me,other);
+ if(!user){
+  location.replace("login.html");
+  return;
+ }
 
-  const {name}=await loadPeer();
-  const blockMsg=await checkBlocks(name);
-  if(blockMsg){
-    input.disabled=true;input.placeholder="Envoi impossible";refreshSend();
-  }
+ me=user;
 
-  try{await ensureConversation()}
-  catch(e){
-    console.error(e);
-    box.innerHTML='<div class="notice">Impossible d\'ouvrir cette conversation. Vérifiez les règles Firebase (voir LISEZ-MOI-FIREBASE.md).</div>';
-    return;
-  }
+ if(!otherUid){
+  setLoading("Aucun destinataire sélectionné.");
+  $("contactName").textContent="Nouvelle conversation";
+  $("contactStatus").textContent="Identifiant manquant";
+  return;
+ }
 
-  showHello(name);
-  if(blockMsg){const n=document.createElement("div");n.className="notice";n.textContent=blockMsg;box.appendChild(n)}
+ if(otherUid===me.uid){
+  setLoading("Tu ne peux pas ouvrir une conversation avec toi-même.");
+  return;
+ }
 
-  const q=query(ref(db,"conversations/"+cid+"/messages"),orderByKey(),limitToLast(300));
-  stop=onChildAdded(q,snap=>addMessage(snap.key,snap.val()||{}),err=>{
-    console.error(err);
-    box.innerHTML='<div class="notice">Impossible de charger les messages.</div>';
-  });
-  markRead();
-  refreshSend();
+ try{
+  await loadContact();
+  await ensureConversation();
+  listenMessages();
+ }catch(error){
+  console.error("Initialisation:",error);
+  setLoading("Impossible d'ouvrir cette conversation.");
+  showStatus(error.message || "Erreur Firebase.",true);
+ }
+});
+
+/* Nettoyage du microphone si la page est quittée */
+window.addEventListener("beforeunload",()=>{
+ if(recorder && recorder.state!=="inactive"){
+  recorder.stop();
+ }
+ mediaStream?.getTracks().forEach(track=>track.stop());
 });
 </script>
-<script src="./assets/js/icons.js" defer></script>
 </body>
 </html>
